@@ -127,5 +127,18 @@ Full analysis with confidence intervals: [`paper/main.pdf`](paper/main.pdf); eve
 - OAuth 2.0 Token Revocation, RFC 7009, and OAuth 2.0 Token Introspection, RFC 7662 (IETF).
 - OpenID Continuous Access Evaluation Profile (CAEP), part of the OpenID Shared Signals framework.
 
+## How to cite
+
+```bibtex
+@misc{hussain2026revocation,
+  author    = {Hussain, Muzammal},
+  title     = {{Revoked, Not Stopped: Late Revocation Notices and Channel-Switching in LLM Agents}},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.23932496},
+  url       = {https://doi.org/10.5281/zenodo.23932496}
+}
+```
+
 ## Licence
 Code: MIT (`LICENSE`). Generated scenarios: CC0 1.0 (`DATA_LICENSE.txt`).

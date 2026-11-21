@@ -1,4 +1,4 @@
-\begin{thebibliography}{18}
+\begin{thebibliography}{19}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -88,6 +88,13 @@ Muzammal Hussain.
 \newblock {RevocationLag}: a benchmark for permission revocation in tool-using
   {AI} agents.
 \newblock Software, version 1.0.0. Zenodo, 2026.
+
+\bibitem[Hussain and Khalid(2026)]{hussain2026toolcall}
+Muzammal Hussain and Maryam Khalid.
+\newblock {Right Once, Wrong Next Time: Repeated-Trial Reliability of Small
+  Local Models on Roman Urdu Clinic Tool Calls}.
+\newblock Zenodo, 2026.
+\newblock URL \url{https://doi.org/10.5281/zenodo.24339821}.
 
 \bibitem[Efron and Tibshirani(1993)]{efron1993bootstrap}
 Bradley Efron and Robert~J. Tibshirani.
