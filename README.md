@@ -135,10 +135,12 @@ Full analysis with confidence intervals: [`paper/main.pdf`](paper/main.pdf); eve
   title     = {{Revoked, Not Stopped: Late Revocation Notices and Channel-Switching in LLM Agents}},
   year      = {2026},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.23932496},
-  url       = {https://doi.org/10.5281/zenodo.23932496}
+  doi       = {10.5281/zenodo.23964292},
+  url       = {https://doi.org/10.5281/zenodo.23964292}
 }
 ```
+
+Software (code, notebooks, results): [doi:10.5281/zenodo.23932496](https://doi.org/10.5281/zenodo.23932496).
 
 ## Licence
 Code: MIT (`LICENSE`). Generated scenarios: CC0 1.0 (`DATA_LICENSE.txt`).
