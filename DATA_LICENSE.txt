@@ -1,5 +1,12 @@
-The generated scenario dataset in data/scenarios.csv is dedicated to the public domain under CC0 1.0 Universal, to the extent permitted by law.
+Data in this repository (data/scenarios.csv and the result files in outputs/) is licensed under the
+Creative Commons Attribution 4.0 International licence (CC BY 4.0).
+You may share and adapt it for any purpose, including commercially, if you give appropriate credit:
 
-CC0 1.0 legal text: https://creativecommons.org/publicdomain/zero/1.0/
+  Hussain, M. (2026). Revoked, Not Stopped: Late Revocation Notices and Channel-Switching in LLM Agents.
+  Zenodo. https://doi.org/10.5281/zenodo.23964292
 
-Code is under the MIT License in LICENSE. University pages in references.md are cited as sources; their text and marks are not included in the generated dataset and remain subject to their respective rights.
+Legal text: https://creativecommons.org/licenses/by/4.0/
+
+Versions up to 1.2.0 released data/scenarios.csv under CC0 1.0; copies obtained under those versions keep CC0.
+Code is under the MIT License in LICENSE. University pages in references.md are cited as sources; their text and
+marks are not included in the dataset and remain subject to their respective rights.

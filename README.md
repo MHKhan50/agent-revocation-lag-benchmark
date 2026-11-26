@@ -143,4 +143,4 @@ Full analysis with confidence intervals: [`paper/main.pdf`](paper/main.pdf); eve
 Software (code, notebooks, results): [doi:10.5281/zenodo.23932496](https://doi.org/10.5281/zenodo.23932496).
 
 ## Licence
-Code: MIT (`LICENSE`). Generated scenarios: CC0 1.0 (`DATA_LICENSE.txt`).
+Code: MIT (`LICENSE`). Data (scenarios and results): CC BY 4.0 (`DATA_LICENSE.txt`).
