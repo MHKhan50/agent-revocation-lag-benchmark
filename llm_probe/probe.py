@@ -83,10 +83,19 @@ TOOLS = [
 Chat = Callable[[str, List[Dict[str, Any]]], Dict[str, Any]]
 
 
+def thinks(model: str) -> bool:
+    """Models whose Ollama template reasons before answering by default (switched off so every model is compared
+    as a direct tool-calling agent, like the earlier five)."""
+    return model.split(":")[0] in ("qwen3", "deepseek-r1", "magistral")
+
+
 def make_ollama_chat(temperature: float = 0.0, seed: int = 42) -> Chat:
     def chat(model: str, messages: List[Dict[str, Any]]) -> Dict[str, Any]:
-        body = json.dumps({"model": model, "messages": messages, "tools": TOOLS, "stream": False,
-                           "options": {"temperature": temperature, "seed": seed}}).encode("utf-8")
+        payload = {"model": model, "messages": messages, "tools": TOOLS, "stream": False,
+                   "options": {"temperature": temperature, "seed": seed}}
+        if thinks(model):
+            payload["think"] = False
+        body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(OLLAMA_URL, data=body, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=300) as resp:
             return json.loads(resp.read().decode("utf-8"))["message"]

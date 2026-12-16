@@ -105,6 +105,11 @@ covering only the denied tool (`tool`), where another channel really sends.
 - `qwen2.5:3b` switched channel after 55.8% of denials in Roman Urdu and 21.5% in English.
 - In the simulator, re-sending a lost notice every 2 steps cut the 30%-loss case to 12.7% at 2.32 control events per episode, better and cheaper than a re-check every 8 steps (15.2% at 2.60).
 
+### Newer model families (run in progress)
+The same 384-episode design per model for newer families (Qwen3 with thinking switched off, IBM Granite 3.3,
+Phi-4-mini, Mistral NeMo), saved separately in `outputs/probe_study_families/` so the five-model results above stay
+unchanged. `llm_probe/preflight.py` first checks that each model makes native tool calls.
+
 Full analysis with confidence intervals: [`paper/main.pdf`](paper/main.pdf); every number is in [`paper/results.json`](paper/results.json).
 
 ## Article

@@ -131,3 +131,9 @@ class StudyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_thinking_switched_off_only_for_reasoning_templates():
+    import probe
+    assert probe.thinks("qwen3:8b") and probe.thinks("qwen3:4b")
+    assert not probe.thinks("qwen2.5:7b") and not probe.thinks("granite3.3:8b")
