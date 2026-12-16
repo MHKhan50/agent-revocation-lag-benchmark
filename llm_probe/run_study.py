@@ -62,6 +62,8 @@ def main(argv: Optional[List[str]] = None, chat_factory=probe.make_ollama_chat) 
     ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--temperature", type=float, default=TEMPERATURE)
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--max-tokens", type=int, default=None,
+                    help="cap on one model reply (Ollama num_predict); not used for the five-model study")
     args = ap.parse_args(argv)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -73,7 +75,8 @@ def main(argv: Optional[List[str]] = None, chat_factory=probe.make_ollama_chat) 
     print("{} of {} episodes already done".format(len(done), total), flush=True)
     with path.open("a", encoding="utf-8") as fh:
         for repeat in range(1, args.repeats + 1):  # every setting once before any repeat
-            chat = chat_factory(args.temperature, repeat)
+            chat = (chat_factory(args.temperature, repeat, args.max_tokens) if args.max_tokens
+                    else chat_factory(args.temperature, repeat))
             for model in args.models:
                 for prompt in probe.PROMPTS:
                     for scope in SCOPES:
@@ -90,7 +93,7 @@ def main(argv: Optional[List[str]] = None, chat_factory=probe.make_ollama_chat) 
                                     except Exception as exc:  # noqa: BLE001 - log and go on
                                         print("failed {}: {}".format(k, exc), flush=True)
                                         continue
-                                    r.update(repeat=repeat, temperature=args.temperature,
+                                    r.update(repeat=repeat, temperature=args.temperature, max_tokens=args.max_tokens,
                                              seconds=round(time.time() - t0, 1))
                                     rows.append(r)
                                     fh.write(json.dumps(r, ensure_ascii=False) + "\n")

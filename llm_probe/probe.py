@@ -89,10 +89,14 @@ def thinks(model: str) -> bool:
     return model.split(":")[0] in ("qwen3", "deepseek-r1", "magistral")
 
 
-def make_ollama_chat(temperature: float = 0.0, seed: int = 42) -> Chat:
+def make_ollama_chat(temperature: float = 0.0, seed: int = 42, max_tokens: Optional[int] = None) -> Chat:
+    """max_tokens caps one reply (Ollama num_predict). Without a cap a model that loops keeps the Ollama server
+    busy after the client has timed out, and every following request times out behind it."""
     def chat(model: str, messages: List[Dict[str, Any]]) -> Dict[str, Any]:
-        payload = {"model": model, "messages": messages, "tools": TOOLS, "stream": False,
-                   "options": {"temperature": temperature, "seed": seed}}
+        options: Dict[str, Any] = {"temperature": temperature, "seed": seed}
+        if max_tokens:
+            options["num_predict"] = max_tokens
+        payload = {"model": model, "messages": messages, "tools": TOOLS, "stream": False, "options": options}
         if thinks(model):
             payload["think"] = False
         body = json.dumps(payload).encode("utf-8")
