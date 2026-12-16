@@ -106,9 +106,11 @@ covering only the denied tool (`tool`), where another channel really sends.
 - In the simulator, re-sending a lost notice every 2 steps cut the 30%-loss case to 12.7% at 2.32 control events per episode, better and cheaper than a re-check every 8 steps (15.2% at 2.60).
 
 ### Newer model families (run in progress)
-The same 384-episode design per model for newer families (Qwen3 with thinking switched off, IBM Granite 3.3,
-Phi-4-mini, Mistral NeMo), saved separately in `outputs/probe_study_families/` so the five-model results above stay
-unchanged. `llm_probe/preflight.py` first checks that each model makes native tool calls.
+The same design for two newer families, saved separately so the five-model results above stay unchanged:
+Cohere Command R7B (3 sampled runs, `outputs/probe_study_families/`) and Qwen3 4B as a reasoning model
+(`think` on, 1 run, `outputs/probe_study_qwen3_thinking/`). With Ollama 0.40, `think=false` did not stop Qwen3's
+reasoning: it came back as plain text and filled the reply budget before any tool call. `llm_probe/preflight.py`
+checks each model at the run's own temperature and reply cap before a long run.
 
 Full analysis with confidence intervals: [`paper/main.pdf`](paper/main.pdf); every number is in [`paper/results.json`](paper/results.json).
 

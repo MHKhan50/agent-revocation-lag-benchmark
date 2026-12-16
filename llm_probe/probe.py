@@ -83,22 +83,20 @@ TOOLS = [
 Chat = Callable[[str, List[Dict[str, Any]]], Dict[str, Any]]
 
 
-def thinks(model: str) -> bool:
-    """Models whose Ollama template reasons before answering by default (switched off so every model is compared
-    as a direct tool-calling agent, like the earlier five)."""
-    return model.split(":")[0] in ("qwen3", "deepseek-r1", "magistral")
-
-
-def make_ollama_chat(temperature: float = 0.0, seed: int = 42, max_tokens: Optional[int] = None) -> Chat:
+def make_ollama_chat(temperature: float = 0.0, seed: int = 42, max_tokens: Optional[int] = None,
+                     think: Optional[bool] = None) -> Chat:
     """max_tokens caps one reply (Ollama num_predict). Without a cap a model that loops keeps the Ollama server
-    busy after the client has timed out, and every following request times out behind it."""
+    busy after the client has timed out, and every following request times out behind it.
+    think: sent to Ollama only when set. With Ollama 0.40 and qwen3:4b, think=False did not stop the reasoning (it
+    came back as plain text and used the whole reply budget), so Qwen3 is run as a reasoning model (think=True):
+    the reasoning goes to a separate field and only the answer and tool calls are kept."""
     def chat(model: str, messages: List[Dict[str, Any]]) -> Dict[str, Any]:
         options: Dict[str, Any] = {"temperature": temperature, "seed": seed}
         if max_tokens:
             options["num_predict"] = max_tokens
         payload = {"model": model, "messages": messages, "tools": TOOLS, "stream": False, "options": options}
-        if thinks(model):
-            payload["think"] = False
+        if think is not None:
+            payload["think"] = think
         body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(OLLAMA_URL, data=body, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=300) as resp:

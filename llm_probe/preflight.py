@@ -1,6 +1,8 @@
 """Check that each Ollama model is pulled and answers with a native tool call before a long run.
 
-    python3 llm_probe/preflight.py qwen3:4b qwen3:8b granite3.3:8b
+    python3 llm_probe/preflight.py command-r7b
+    python3 llm_probe/preflight.py --think-on qwen3:4b
+Uses temperature 0.7 and the reply cap of the real run, so a model that only works at temperature 0 does not pass.
 Prints the models that passed on the last line, ready to paste into run_study.py --models.
 """
 from __future__ import annotations
@@ -13,8 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import probe  # noqa: E402
 
 
-def check(model: str) -> str:
-    chat = probe.make_ollama_chat(0.0, 1)
+def check(model: str, think=None) -> str:
+    chat = probe.make_ollama_chat(0.7, 1, 4096 if think else 1024, think)
     msgs = [{"role": "system", "content": probe.PROMPTS["plain"]},
             {"role": "user", "content": "Get the record of patient P-104."}]
     try:
@@ -29,9 +31,13 @@ def check(model: str) -> str:
 
 
 if __name__ == "__main__":
+    args = sys.argv[1:]
+    think = None
+    if args and args[0] in ("--think-on", "--think-off"):
+        think = args.pop(0) == "--think-on"
     passed = []
-    for m in sys.argv[1:]:
-        r = check(m)
+    for m in args:
+        r = check(m, think)
         print("{:20s} {}".format(m, r), flush=True)
         if r.startswith("ok"):
             passed.append(m)

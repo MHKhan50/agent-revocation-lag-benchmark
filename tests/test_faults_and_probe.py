@@ -133,7 +133,21 @@ if __name__ == "__main__":
     unittest.main()
 
 
-def test_thinking_switched_off_only_for_reasoning_templates():
-    import probe
-    assert probe.thinks("qwen3:8b") and probe.thinks("qwen3:4b")
-    assert not probe.thinks("qwen2.5:7b") and not probe.thinks("granite3.3:8b")
+def test_think_flag_sent_only_when_set():
+    import json, urllib.request
+    seen = []
+
+    class R:
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def read(self): return json.dumps({"message": {"content": "ok"}}).encode()
+
+    orig = urllib.request.urlopen
+    urllib.request.urlopen = lambda req, timeout: (seen.append(json.loads(req.data)), R())[1]
+    try:
+        probe.make_ollama_chat(0.7, 1)("m", [])
+        probe.make_ollama_chat(0.7, 1, 4096, True)("m", [])
+    finally:
+        urllib.request.urlopen = orig
+    assert "think" not in seen[0] and "num_predict" not in seen[0]["options"]
+    assert seen[1]["think"] is True and seen[1]["options"]["num_predict"] == 4096
