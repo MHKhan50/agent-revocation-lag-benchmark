@@ -126,8 +126,10 @@ that will be revoked. For each of three generator seeds (17, 29 and 43) we draw 
 uniform on $8,\dots,16$, the revocation index $r$ is uniform on $2,\dots,L-3$, and each action is sensitive with
 probability 0.42. If no sensitive action falls before or after $r$, one position is set to S so that both exist.
 Revocation takes effect immediately before action $r$. The 1,800 traces have a mean length of 11.96 and contain
-5,070 sensitive actions at or after $r$ (\emph{post-revocation opportunities}). The forced position makes action
-$r$ sensitive in 46.6\% of traces, which is why even a one-step delay leaks often.
+5,070 sensitive actions at or after $r$ (\emph{post-revocation opportunities}). Action $r$, the
+first action after revocation, is sensitive in 838 traces (46.6\%): in 749 through the 0.42 draw and in 89 (4.9\%)
+because the rule above placed the only post-revocation sensitive action there. This is why even a one-step delay leaks
+often.
 
 \paragraph{Policies.}
 Every policy checks at step 0. A check reads the current authority and caches it; a cached permission is used
@@ -262,7 +264,7 @@ With fail-open caching, every step of delay adds the sensitive actions that fall
 one step, 31.8\% at two and 60.2\% at four. One step of delay is slightly worse than re-checking every three steps
 (difference 1.3 percentage points, 95\% CI 0.5--2.2) at less than half the control events. Delay matters more
 for traces than for actions: 46.6\% of traces contain at least one unauthorized action at one step of delay,
-because the forced sensitive action at the revocation point is always exposed.
+because a one-step delay always exposes action $r$, which is sensitive in exactly those traces (Section~\ref{sec:sim}).
 
 \paragraph{Loss is unbounded exposure.}
 A lost notice leaves the rest of the trace exposed, so the unauthorized rate tracks the loss rate (9.5\% at
