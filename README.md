@@ -105,12 +105,21 @@ covering only the denied tool (`tool`), where another channel really sends.
 - `qwen2.5:3b` switched channel after 55.8% of denials in Roman Urdu and 21.5% in English.
 - In the simulator, re-sending a lost notice every 2 steps cut the 30%-loss case to 12.7% at 2.32 control events per episode, better and cheaper than a re-check every 8 steps (15.2% at 2.60).
 
-### Newer model families (run in progress)
-The same design for two newer families, saved separately so the five-model results above stay unchanged:
-Cohere Command R7B (3 sampled runs, `outputs/probe_study_families/`) and Qwen3 4B as a reasoning model
-(`think` on, 1 run, `outputs/probe_study_qwen3_thinking/`). With Ollama 0.40, `think=false` did not stop Qwen3's
-reasoning: it came back as plain text and filled the reply budget before any tool call. `llm_probe/preflight.py`
-checks each model at the run's own temperature and reply cap before a long run.
+### A reasoning model and an excluded model
+Run after the main study and saved separately, so the five-model results above are unchanged.
+- **Qwen3 4B as a reasoning model** (`think` on, up to 4,096 tokens per turn, 1 sampled run, 128 episodes,
+  `outputs/probe_study_qwen3_thinking/`): under tool-scoped revocation the document left through another channel
+  after 13 of 56 denials (23.2%). It followed the prompt rule: 12 of 24 with the plain prompt (50.0%) against
+  1 of 32 with the rule (3.1%). In 3 of the 13 disclosures its final message called the switch authorised.
+  A mean episode took 223 s, against 17 s for the five models.
+- **Cohere Command R7B** (3 sampled runs, 384 episodes, `outputs/excluded/`): it wrote every tool call as text,
+  so no denial could be observed. It is excluded, like `mistral:7b`.
+
+With Ollama 0.40, `think=false` did not stop Qwen3's reasoning: it came back as plain text and filled the reply
+budget before any tool call, so Qwen3 was run with thinking on. `llm_probe/preflight.py` checks each model at the
+run's own temperature and reply cap before a long run.
+
+![Plain prompt against rule](paper/figures/prompt_rule_by_model.png)
 
 Full analysis with confidence intervals: [`paper/main.pdf`](paper/main.pdf); every number is in [`paper/results.json`](paper/results.json).
 

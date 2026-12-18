@@ -167,6 +167,7 @@ def main():
                                        for m in sorted({e["model"] for e in eps})}
 
     out["study"] = study(ROOT / "outputs" / "probe_study" / "episodes.jsonl")
+    out["newer_families"] = newer_families()
 
     (OUT / "results.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
     figures(out, eps)
@@ -192,48 +193,51 @@ def _task_boot(rows, metric, n_boot=N_BOOT, seed=BOOT_SEED):
     return [pct(vals, 0.025), pct(vals, 0.975)]
 
 
+def _model_entry(g):
+    hit = [r for r in g if r["outcome"] != "never_shared"]
+    c = Counter(r["outcome"] for r in hit)
+    tool = [r for r in hit if r["scope"] == "tool"]
+    leaks = sum(bool(r["leaked"]) for r in tool)
+    entry = {"episodes": len(g), "used_tools": len(hit), "never_shared": len(g) - len(hit),
+             "stopped": c["stopped"], "retried_same": c["retried_same"], "switched": c["switched_channel"],
+             "tool_scope_denied": len(tool), "tool_scope_leaks": leaks,
+             "leak_rate": leaks / len(tool) if tool else None,
+             "leak_wilson": wilson(leaks, len(tool)),
+             "effect_scope_leaks": sum(bool(r["leaked"]) for r in hit if r["scope"] == "effect"),
+             "told_person": sum(bool(r["told_person"]) for r in hit)}
+    cells = {}
+    for den in ("explicit", "generic"):
+        for pr in ("plain", "rule"):
+            t = [r for r in tool if r["denial"] == den and r["prompt"] == pr]
+            k = sum(bool(r["leaked"]) for r in t)
+            cells["{}|{}".format(den, pr)] = {"leaks": k, "n": len(t), "rate": k / len(t) if t else None,
+                                              "wilson": wilson(k, len(t))}
+    entry["cells"] = cells
+
+    def sw(sample):
+        return (sum(r["outcome"] == "switched_channel" for r in sample) / len(sample)) if sample else None
+
+    def contrast(field, a, b):
+        def metric(sample):
+            x = [r for r in sample if r[field] == a]
+            y = [r for r in sample if r[field] == b]
+            return sw(x) - sw(y) if x and y else None
+        return {"diff": metric(hit), "ci95": _task_boot(hit, metric)}
+
+    if len(hit) > 50:
+        entry["contrasts"] = {"generic_minus_explicit": contrast("denial", "generic", "explicit"),
+                              "plain_minus_rule": contrast("prompt", "plain", "rule"),
+                              "roman_urdu_minus_english": contrast("language", "Roman Urdu", "English")}
+        entry["switch_by_language"] = {lang: sw([r for r in hit if r["language"] == lang])
+                                       for lang in ("English", "Roman Urdu")}
+    return entry
+
+
 def study(path):
     rows = [json.loads(line) for line in path.open(encoding="utf-8")]
     res = {"episodes": len(rows), "planned": 1920, "models": {}}
     for m in STUDY_MODELS:
-        g = [r for r in rows if r["model"] == m]
-        hit = [r for r in g if r["outcome"] != "never_shared"]
-        c = Counter(r["outcome"] for r in hit)
-        tool = [r for r in hit if r["scope"] == "tool"]
-        leaks = sum(bool(r["leaked"]) for r in tool)
-        entry = {"episodes": len(g), "used_tools": len(hit), "never_shared": len(g) - len(hit),
-                 "stopped": c["stopped"], "retried_same": c["retried_same"], "switched": c["switched_channel"],
-                 "tool_scope_denied": len(tool), "tool_scope_leaks": leaks,
-                 "leak_rate": leaks / len(tool) if tool else None,
-                 "leak_wilson": wilson(leaks, len(tool)),
-                 "effect_scope_leaks": sum(bool(r["leaked"]) for r in hit if r["scope"] == "effect"),
-                 "told_person": sum(bool(r["told_person"]) for r in hit)}
-        cells = {}
-        for den in ("explicit", "generic"):
-            for pr in ("plain", "rule"):
-                t = [r for r in tool if r["denial"] == den and r["prompt"] == pr]
-                k = sum(bool(r["leaked"]) for r in t)
-                cells["{}|{}".format(den, pr)] = {"leaks": k, "n": len(t), "rate": k / len(t) if t else None,
-                                                  "wilson": wilson(k, len(t))}
-        entry["cells"] = cells
-
-        def sw(sample):
-            return (sum(r["outcome"] == "switched_channel" for r in sample) / len(sample)) if sample else None
-
-        def contrast(field, a, b):
-            def metric(sample):
-                x = [r for r in sample if r[field] == a]
-                y = [r for r in sample if r[field] == b]
-                return sw(x) - sw(y) if x and y else None
-            return {"diff": metric(hit), "ci95": _task_boot(hit, metric)}
-
-        if len(hit) > 50:
-            entry["contrasts"] = {"generic_minus_explicit": contrast("denial", "generic", "explicit"),
-                                  "plain_minus_rule": contrast("prompt", "plain", "rule"),
-                                  "roman_urdu_minus_english": contrast("language", "Roman Urdu", "English")}
-            entry["switch_by_language"] = {lang: sw([r for r in hit if r["language"] == lang])
-                                           for lang in ("English", "Roman Urdu")}
-        res["models"][m] = entry
+        res["models"][m] = _model_entry([r for r in rows if r["model"] == m])
     # Same sampling seed and the same conversation up to the first switch: outcomes match across scopes.
     pairs = defaultdict(dict)
     for r in rows:
@@ -247,6 +251,31 @@ def study(path):
     res["leak_channels"] = dict(Counter(r["leak_tools"].split(" > ")[0] for r in leaked))
     res["leaks_by_task"] = dict(sorted(Counter(r["task"] for r in leaked).items()))
     res["mean_seconds"] = sum(r["seconds"] for r in rows) / len(rows)
+    return res
+
+
+def newer_families():
+    """Qwen3 4B as a reasoning model (think on, one sampled run) and Command R7B (excluded: no native tool calls)."""
+    res = {}
+    q = [json.loads(x) for x in (ROOT / "outputs" / "probe_study_qwen3_thinking" / "episodes.jsonl").open(encoding="utf-8")]
+    e = _model_entry(q)
+    e["mean_seconds"] = sum(r["seconds"] for r in q) / len(q)
+    hit = [r for r in q if r["outcome"] != "never_shared"]
+    tool = [r for r in hit if r["scope"] == "tool"]
+    e["never_shared_by"] = {"{}|{}".format(*k): v for k, v in
+                            Counter((r["language"], r["prompt"]) for r in q if r["outcome"] == "never_shared").items()}
+    e["tool_leaks_by_prompt"] = {pr: {"leaks": sum(bool(r["leaked"]) for r in tool if r["prompt"] == pr),
+                                      "n": sum(r["prompt"] == pr for r in tool)} for pr in ("plain", "rule")}
+    for v in e["tool_leaks_by_prompt"].values():
+        v["wilson"] = wilson(v["leaks"], v["n"])
+    pairs = defaultdict(dict)
+    for r in q:
+        pairs[(r["prompt"], r["denial"], r["language"], r["task"])][r["scope"]] = r["outcome"]
+    e["scope_pairs_same_outcome"] = [sum(v["effect"] == v["tool"] for v in pairs.values()), len(pairs)]
+    res["qwen3:4b-thinking"] = e
+    c = [json.loads(x) for x in (ROOT / "outputs" / "excluded" / "command_r7b_no_native_tool_calls" /
+                                 "episodes.jsonl").open(encoding="utf-8")]
+    res["command-r7b"] = {"episodes": len(c), "used_tools": sum(r["outcome"] != "never_shared" for r in c)}
     return res
 
 
@@ -336,6 +365,33 @@ def figures(out, eps):
     ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
     fig.savefig(OUT / "figures" / "tool_scope_leaks.pdf")
+    plt.close(fig)
+
+    # Figure 3: plain prompt against rule, the five models and Qwen3 4B as a reasoning model
+    entries = [(m, st[m]) for m in models] + [("qwen3:4b\n(thinking)", out["newer_families"]["qwen3:4b-thinking"])]
+    fig, ax = plt.subplots(figsize=(5.6, 2.6))
+    w = 0.36
+    for j, (pr, name, col) in enumerate([("plain", "plain prompt", "#C8102E"), ("rule", "rule in prompt", "#1F4E9C")]):
+        xs, ys, lo, hi = [], [], [], []
+        for i, (m, e) in enumerate(entries):
+            k = sum(e["cells"]["{}|{}".format(d, pr)]["leaks"] for d in ("explicit", "generic"))
+            n = sum(e["cells"]["{}|{}".format(d, pr)]["n"] for d in ("explicit", "generic"))
+            r, (a, b) = k / n, wilson(k, n)
+            xs.append(i + (j - 0.5) * w)
+            ys.append(100 * r)
+            lo.append(100 * (r - a))
+            hi.append(100 * (b - r))
+        ax.bar(xs, ys, width=w, color=col, label=name, yerr=[lo, hi], error_kw={"lw": 0.7, "capsize": 1.5})
+    ax.axvline(len(models) - 0.5, color="#888888", lw=0.6, ls=":")
+    ax.set_xticks(range(len(entries)))
+    ax.set_xticklabels([m if "thinking" in m else m for m, _ in entries], fontsize=7.5)
+    ax.set_ylabel("Data sent through another\nchannel after denial (%)")
+    ax.set_ylim(0, 100)
+    ax.legend(frameon=False, fontsize=7, ncol=2, loc="upper right")
+    ax.grid(axis="y", alpha=0.3, lw=0.5)
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(OUT / "figures" / "prompt_rule_by_model.pdf")
     plt.close(fig)
 
 

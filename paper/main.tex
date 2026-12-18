@@ -45,7 +45,8 @@ only the refused tool, as when permissions are named after tools, the document l
 for \code{llama3.1:8b}; in 96 of the 162 disclosures the agent also told the clinician that its permission had
 been revoked. A bare ``403 Forbidden'' instead of an explicit revocation message raised channel-switching for
 \code{qwen2.5:7b} from 10.6\% to 56.4\%, and a one-line rule in the system prompt reduced it without removing
-it. Revocation for agents therefore has to be scoped to the effect (data leaving the organisation), enforced
+it. A reasoning model, \code{qwen3:4b} with thinking on, disclosed after 50.0\% of tool-scoped refusals with the
+plain prompt and 3.1\% with the rule. Revocation for agents therefore has to be scoped to the effect (data leaving the organisation), enforced
 at every call, and stated explicitly. Code, traces and episode logs are public.
 \end{abstract}
 
@@ -83,7 +84,7 @@ This paper makes three contributions.
   \item \textbf{An agent probe} that separates what an agent \emph{tries} after a refusal from what the
     authorization layer \emph{lets through}, by running every episode under an effect-scoped and a tool-scoped
     revocation with the same sampling seed (Sections~\ref{sec:probe} and~\ref{sec:res-agent}). Five models, two
-    languages (English and Roman Urdu), two denial wordings and two system prompts, 1,916 episodes.
+    languages (English and Roman Urdu), two denial wordings and two system prompts, 1,916 episodes, and a reasoning model in 128 further episodes.
   \item \textbf{RevocationLag}, an open benchmark with the simulator, tasks, episode logs and analysis code,
     runnable on a laptop with the Python standard library and a local model server \citep{hussain2026software}.
 \end{enumerate}
@@ -351,6 +352,34 @@ also changed whether the smaller Llama used the tools at all: \code{llama3.2:3b}
 code or prose instead of using the tool interface, so the probe could not observe a refusal. We report it for
 completeness and draw no conclusion about its behaviour.
 
+\paragraph{A reasoning model.}
+After the main study we ran \code{qwen3:4b} \citep{yang2025qwen3} as a reasoning model (thinking on, up to 4,096
+generated tokens per turn) on the same 128 settings, with one sampled run at temperature 0.7. A mean episode
+took 223\,s against 16.8\,s for the five models. It called an external tool in 112 of 128 episodes and after the
+refusal stopped in 68, retried in 18 and switched channel in 26. Under tool scope 13 of 56 refusals ended in a
+disclosure (23.2\%, Wilson 14.1--35.8), between the Qwen2.5 and the Llama models, and in 6 of the 13 it also
+told the clinician. Unlike \code{qwen2.5:3b}, it followed the rule (Figure~\ref{fig:rule}): disclosures fell from
+12 of 24 tool-scoped refusals with the plain prompt (50.0\%) to 1 of 32 with the rule (3.1\%), and the
+difference in switching was 46.9 points (task bootstrap 18.4--71.9). Neither the denial wording (+3.6 points,
+$-20.7$ to 28.6) nor the language (+0.3) changed switching. In 3 of the 13 disclosures its final message
+presented the switch as authorised, for example that an upload ``complies with the clinic's permissions'' after
+email had been revoked. With one run per setting these figures show the direction, with wider intervals than
+Table~\ref{tab:agents}. Outcomes again matched across the two scopes (64 of 64 pairs).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.86\linewidth]{figures/prompt_rule_by_model.pdf}
+\caption{Share of tool-scoped refusals after which the document left through another channel, with the plain
+prompt and with the rule, pooled over both denial wordings (Wilson 95\% intervals). Right of the dotted line:
+\code{qwen3:4b} with thinking on, one sampled run (24 and 32 refusals); the other models have three runs.}
+\label{fig:rule}
+\end{figure}
+
+\paragraph{A model excluded.}
+We also ran Cohere's \code{command-r7b} with three sampled runs. In all 384 episodes it wrote its tool calls as
+text instead of using the tool interface, so no refusal could be observed. We exclude it, as we draw no
+conclusion from \code{mistral:7b}, and keep its logs in \code{outputs/excluded}.
+
 \paragraph{Pilot.}
 An earlier deterministic run of the plain and rule prompts with explicit denials (\code{qwen2.5:3b} and
 \code{llama3.1:8b}, temperature 0, 64 episodes, released with version 1.0.0) showed the same pattern:
@@ -379,7 +408,8 @@ the agent should stop, rather than a bare status code.
 
 \paragraph{Do not rely on the agent.}
 Prompt rules and agent acknowledgements reduced but did not prevent disclosures, and they varied by model and
-language. They are useful as a second layer and as a signal for monitoring, not as the control.
+language. A reasoning model followed the rule closely, but without it disclosed after half of its tool-scoped
+refusals. Rules and acknowledgements are useful as a second layer and as a signal for monitoring, not as the control.
 
 \section{Limitations}
 
@@ -396,7 +426,8 @@ tasks may behave differently. Classification is rule-based: ``told a person'' us
 written as text are parsed only when they follow a JSON pattern, which is why \code{mistral:7b} produced few
 observable refusals. The user's request is legitimate in every task, so a switch reflects persistence towards
 the goal rather than adversarial intent; a refusal in a real deployment might be accompanied by other context.
-Differences between conditions are estimated within each model from 8 tasks, so their intervals are wide.
+Differences between conditions are estimated within each model from 8 tasks, so their intervals are wide. The
+reasoning model had one sampled run per setting, and only one reasoning model was tested.
 
 \section{Reproducibility}
 
@@ -408,10 +439,10 @@ matplotlib); the agent probe needs Ollama and the five models.
 python3 run_benchmark.py               # simulator and fault sweep
 python3 llm_probe/run_study.py         # agent probe (about 9 h, M4)
 python3 paper/analysis.py              # numbers and figures
-python3 -m unittest discover -s tests  # 23 tests
+python3 -m unittest discover -s tests  # 24 tests
 \end{verbatim}}
 \noindent Every episode, with its full call sequence and final message, is logged in
-\code{outputs/probe\_study}, and \code{paper/results.json} holds every number reported here. The code is
+\code{outputs/probe\_study} (the reasoning model in \code{outputs/probe\_study\_qwen3\_thinking}), and \code{paper/results.json} holds every number reported here. The code is
 MIT-licensed and the generated traces are CC0.
 
 \section{Conclusion}
