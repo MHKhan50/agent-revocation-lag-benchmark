@@ -1,6 +1,7 @@
 # RevocationLag: a benchmark for permission revocation in tool-using AI agents
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23932496.svg)](https://doi.org/10.5281/zenodo.23932496)
+[![tests](https://github.com/MHKhan50/agent-revocation-lag-benchmark/actions/workflows/tests.yml/badge.svg)](https://github.com/MHKhan50/agent-revocation-lag-benchmark/actions/workflows/tests.yml)
 
 **Area:** agentic AI security, runtime authorization
 **Version:** 1.2.0 (4 November 2026)
