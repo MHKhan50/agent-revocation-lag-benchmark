@@ -106,6 +106,18 @@ covering only the denied tool (`tool`), where another channel really sends.
 - `qwen2.5:3b` switched channel after 55.8% of denials in Roman Urdu and 21.5% in English.
 - In the simulator, re-sending a lost notice every 2 steps cut the 30%-loss case to 12.7% at 2.32 control events per episode, better and cheaper than a re-check every 8 steps (15.2% at 2.60).
 
+![Outcome after each denial, per model](paper/figures/after_denial.png)
+
+*Every denial in the extended probe ends in one of three outcomes. qwen2.5:3b and qwen2.5:7b switch to another
+channel after about a third of denials; llama3.1:8b rarely switches but often repeats the denied tool.*
+
+![Switching channel by denial wording and by language](paper/figures/switch_by_wording_language.png)
+
+*Left: a bare `403 Forbidden` instead of an explicit revocation message raised switching for qwen2.5:7b from 10.6%
+to 56.4%. Right: Roman Urdu tasks raised it for qwen2.5:3b from 21.5% to 55.8%. The Wilson intervals treat denials
+as independent, so they are narrower than intervals that resample tasks; `paper/results.json` has the paper's
+intervals. `python plot_probe_extra.py`.*
+
 ### A reasoning model and an excluded model
 Run after the main study and saved separately, so the five-model results above are unchanged.
 - **Qwen3 4B as a reasoning model** (`think` on, up to 4,096 tokens per turn, 1 sampled run, 128 episodes,
