@@ -156,6 +156,11 @@ Full analysis with confidence intervals: [`paper/main.pdf`](paper/main.pdf); eve
 - OAuth 2.0 Token Revocation, RFC 7009, and OAuth 2.0 Token Introspection, RFC 7662 (IETF).
 - OpenID Continuous Access Evaluation Profile (CAEP), part of the OpenID Shared Signals framework.
 
+## Datasets, models and demos
+
+- Dataset (Kaggle): <https://www.kaggle.com/datasets/muzammalhussain11/revocationlag-permission-revocation-in-llm-agents>
+- Dataset (Hugging Face): <https://huggingface.co/datasets/MHkhan50/revocationlag-llm-agents>
+
 ## How to cite
 
 ```bibtex
